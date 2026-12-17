@@ -20,33 +20,38 @@ class _CharacterSelectionScreenState
     extends ConsumerState<CharacterSelectionScreen> {
   @override
   Widget build(BuildContext context) {
-    return BgmScope(mode: BgmMode.menu, child: Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset('assets/images/bg.webp', fit: BoxFit.cover),
-          SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 5),
-                _TopBar(),
-                const SizedBox(height: 5),
-                Image.asset('assets/images/title.webp', height: 100, fit: BoxFit.contain)
-                    .animate(onPlay: (controller) => controller.repeat())
-                    .shimmer(delay: 3.seconds, duration: 1.seconds, color: Colors.white54),
-                const SizedBox(height: 10),
-                const _NameField(),
-                const SizedBox(height: 5),
-                Expanded(child: _BoardSection()),
-                const SizedBox(height: 5),
-                _PlayButton(esCambioAvatar: widget.esCambioAvatar),
-                const SizedBox(height: 10),
-              ],
+    return BgmScope(
+      mode: BgmMode.menu,
+      child: Scaffold(
+        // CLAVE: el teclado se superpone sin encoger la pantalla
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset('assets/images/bg.webp', fit: BoxFit.cover),
+            SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 5),
+                  _TopBar(),
+                  const SizedBox(height: 5),
+                  Image.asset('assets/images/title.webp', height: 100, fit: BoxFit.contain)
+                      .animate(onPlay: (controller) => controller.repeat())
+                      .shimmer(delay: 3.seconds, duration: 1.seconds, color: Colors.white54),
+                  const SizedBox(height: 10),
+                  const _NameField(),
+                  const SizedBox(height: 5),
+                  Expanded(child: _BoardSection()),
+                  const SizedBox(height: 5),
+                  _PlayButton(esCambioAvatar: widget.esCambioAvatar),
+                  const SizedBox(height: 10),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ));
+    );
   }
 }
 
@@ -169,29 +174,55 @@ class _NameFieldState extends ConsumerState<_NameField> {
   }
 }
 
+// Nueva sección: la placa de madera ahora es una imagen (personajes.webp)
+// con brillo tipo título, y los avatares van encima, deslizables.
 class _BoardSection extends StatelessWidget {
+  const _BoardSection();
+
+  // Ajusta estas fracciones si los avatares no quedan bien centrados
+  // sobre el área de la imagen (0.0 = borde, 1.0 = todo el alto/ancho).
+  static const double boardAspectRatio = 0.92;
+  static const double topFraction = 0.22;   // espacio del "techo" de la imagen
+  static const double bottomFraction = 0.08;
+  static const double sideFraction = 0.09;  // margen lateral dentro de la imagen
+
   @override
   Widget build(BuildContext context) {
     return Center(
       child: AspectRatio(
-        aspectRatio: 0.92,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset('assets/images/board.webp', fit: BoxFit.fill),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                children: [
-                  const Spacer(flex: 12),
-                  Expanded(flex: 36, child: _AvatarHorizontalList(avatars: kBoyAvatars)),
-                  const Spacer(flex: 9),
-                  Expanded(flex: 36, child: _AvatarHorizontalList(avatars: kGirlAvatars)),
-                  const Spacer(flex: 7),
-                ],
-              ),
-            ),
-          ],
+        aspectRatio: boardAspectRatio,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // Placa de madera como imagen, con el mismo brillo del título
+                Image.asset(
+                  'assets/images/personajes.webp',
+                  fit: BoxFit.fill,
+                )
+                    .animate(onPlay: (controller) => controller.repeat())
+                    .shimmer(delay: 3.seconds, duration: 1.seconds, color: Colors.white30),
+                // Avatares encima de la imagen, deslizables en horizontal
+                Positioned(
+                  left: constraints.maxWidth * sideFraction,
+                  right: constraints.maxWidth * sideFraction,
+                  top: constraints.maxHeight * topFraction,
+                  bottom: constraints.maxHeight * bottomFraction,
+                  child: Column(
+                    children: [
+                      Expanded(child: _AvatarHorizontalList(avatars: kBoyAvatars)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+                        child: Container(height: 2, color: Colors.black.withValues(alpha: 0.18)),
+                      ),
+                      Expanded(child: _AvatarHorizontalList(avatars: kGirlAvatars)),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -266,7 +297,7 @@ class _AvatarHorizontalList extends StatelessWidget {
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: const Color(0xFF3E2712), width: 1.8),
                             boxShadow: const [
-                              BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0,2)),
+                              BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
                               BoxShadow(color: Color(0x80FFE08A), blurRadius: 6, spreadRadius: 1),
                             ],
                           ),
@@ -319,6 +350,16 @@ class _PlayButton extends ConsumerWidget {
     final btnImage = isUnlocked ? 'assets/images/btn_jugar.webp' : 'assets/images/btn_comprar.webp';
 
     void handleTap() {
+      if (name.trim().isEmpty) {
+        AudioManager.playSfx('button_back.wav');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Escribe tu nombre antes de continuar', textAlign: TextAlign.center),
+          ),
+        );
+        return;
+      }
+
       if (canAdvance) {
         AudioManager.playSfx('button_click.wav');
         if (esCambioAvatar) {
@@ -328,6 +369,7 @@ class _PlayButton extends ConsumerWidget {
         AudioManager.setMode(BgmMode.home);
         Navigator.of(context).push(
           PageRouteBuilder(
+            settings: const RouteSettings(name: 'home'),
             transitionDuration: const Duration(milliseconds: 750),
             pageBuilder: (_, __, ___) => const HomeScreen(),
             transitionsBuilder: (_, animation, __, child) {
@@ -374,8 +416,10 @@ class _PlayButton extends ConsumerWidget {
           },
           child: Image.asset(btnImage, key: ValueKey(btnImage), height: 80, fit: BoxFit.contain),
         )
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
-        .scaleXY(begin: 1.0, end: 1.04, duration: 1200.ms),
+            // Pulso + brillo periódico como el del título
+            .animate(onPlay: (controller) => controller.repeat(reverse: true))
+            .scaleXY(begin: 1.0, end: 1.04, duration: 1200.ms)
+            .shimmer(delay: 2.seconds, duration: 900.ms, color: Colors.white38),
       ),
     );
   }

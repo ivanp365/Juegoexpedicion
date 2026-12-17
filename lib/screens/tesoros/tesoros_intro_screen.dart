@@ -45,11 +45,11 @@ class TesorosIntroScreen extends StatelessWidget {
                       .shimmer(delay: 3.seconds, duration: 1500.ms, color: Colors.white54),
                     ),
                     
-                    // ÍCONOS - Bajamos la coordenada 'y' de 0.275 a 0.285
-                    _IconoAnimado(img: 'brujula', x: 0.052, y: 0.285, w: w, h: h, delayIn: 300, shimmerStart: 0),
-                    _IconoAnimado(img: 'lupa', x: 0.288, y: 0.285, w: w, h: h, delayIn: 700, shimmerStart: 1500),
-                    _IconoAnimado(img: 'diamante', x: 0.528, y: 0.285, w: w, h: h, delayIn: 1100, shimmerStart: 3000),
-                    _IconoAnimado(img: 'hoja', x: 0.760, y: 0.285, w: w, h: h, delayIn: 1500, shimmerStart: 4500),
+                    // ÍCONOS - Coordenadas milimétricas: bajamos 'y' a 0.296 y ajustamos las 'x'
+                    _IconoAnimado(img: 'brujula', x: 0.058, y: 0.296, w: w, h: h, delayIn: 300, shimmerStart: 0),
+                    _IconoAnimado(img: 'lupa', x: 0.294, y: 0.296, w: w, h: h, delayIn: 700, shimmerStart: 1500),
+                    _IconoAnimado(img: 'diamante', x: 0.530, y: 0.296, w: w, h: h, delayIn: 1100, shimmerStart: 3000),
+                    _IconoAnimado(img: 'hoja', x: 0.766, y: 0.296, w: w, h: h, delayIn: 1500, shimmerStart: 4500),
                     
                     Positioned(
                       bottom: h * 0.06, 
@@ -101,7 +101,7 @@ class _IconoAnimado extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned(
       left: w * x, top: h * y, 
-      width: w * 0.19, height: w * 0.19,
+      width: w * 0.182, height: w * 0.182, // Tamaño sutilmente reducido para no chocar con la madera
       child: Image.asset('assets/images/instrucciones/$img.webp', fit: BoxFit.contain)
       .animate()
       .scaleXY(begin: 0, end: 1, duration: 1200.ms, curve: Curves.elasticOut, delay: delayIn.ms)

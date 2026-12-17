@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/game_provider.dart';
 import '../../providers/tesoros_provider.dart';
@@ -27,7 +28,7 @@ class TesorosMisionScreen extends ConsumerWidget {
         children: [
           SizedBox.expand(
             child: FittedBox(
-              fit: BoxFit.cover,
+              fit: BoxFit.fill,
               clipBehavior: Clip.hardEdge,
               child: SizedBox(
                 width: _designWidth,
@@ -38,32 +39,61 @@ class TesorosMisionScreen extends ConsumerWidget {
                     const h = _designHeight;
                     return Stack(
                       children: [
+                        // 1. FONDO CON EL NIÑO Y LA CASCADA
                         Positioned.fill(
-                          child: Image.asset('assets/images/nueva_mision_bg.webp', fit: BoxFit.fill),
+                          child: Image.asset('assets/images/aencuentratesoro.webp', fit: BoxFit.fill),
                         ),
+                        
+                        // 2. LETRERO SUPERIOR ANIMADO CON BRILLO (Sin texto superpuesto)
                         Positioned(
-                          top: h * 0.448, left: w * 0.28, right: w * 0.12,
-                          child: Text(
-                            mision.nombreTesoro, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900),
-                          ),
+                          top: h * 0.08, 
+                          left: w * 0.05, 
+                          right: w * 0.05, 
+                          height: h * 0.38,
+                          child: Image.asset('assets/images/aletreroencuentratesoro.webp', fit: BoxFit.contain)
+                            // Animación de entrada
+                            .animate().slideY(begin: -0.2, end: 0, duration: 600.ms, curve: Curves.easeOutBack)
+                            // Animación cíclica de brillo
+                            .animate(onPlay: (c) => c.repeat())
+                            .shimmer(delay: 2500.ms, duration: 1500.ms, color: Colors.white54),
                         ),
+
+                        // 3. GLOBO DE DIÁLOGO PARA LA PISTA
                         Positioned(
-                          top: h * 0.54, left: w * 0.28, right: w * 0.30,
-                          child: Text(
-                            mision.descripcion, maxLines: 6, softWrap: true, overflow: TextOverflow.fade,
-                            style: const TextStyle(color: Colors.black87, fontSize: 27, height: 1.25),
-                          ),
+                          top: h * 0.48, 
+                          left: w * 0.48, 
+                          right: w * 0.06,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEAC0),
+                              borderRadius: const BorderRadius.only(
+                                topLeft: Radius.circular(30),
+                                topRight: Radius.circular(30),
+                                bottomRight: Radius.circular(30),
+                                bottomLeft: Radius.circular(5),
+                              ),
+                              border: Border.all(color: const Color(0xFF8B5A2B), width: 4),
+                              boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 4))],
+                            ),
+                            child: Text(
+                              "Pista: ${mision.pista}", 
+                              style: const TextStyle(
+                                color: Color(0xFF5C3A1E), 
+                                fontSize: 26, 
+                                fontWeight: FontWeight.w800,
+                                height: 1.2
+                              ),
+                            ),
+                          ).animate().scaleXY(begin: 0, end: 1, delay: 400.ms, duration: 500.ms, curve: Curves.easeOutBack),
                         ),
+
+                        // 4. BOTÓN "BUSCAR TESORO" ANIMADO
                         Positioned(
-                          top: h * 0.728, left: w * 0.335, right: w * 0.15,
-                          child: Text(
-                            mision.pista, maxLines: 3, softWrap: true, overflow: TextOverflow.fade,
-                            style: const TextStyle(color: Color(0xFF5C3A1E), fontSize: 22, fontStyle: FontStyle.italic, height: 1.2),
-                          ),
-                        ),
-                        Positioned(
-                          top: h * 0.825, left: w * 0.15, right: w * 0.15, height: h * 0.07,
+                          bottom: h * 0.05, 
+                          left: w * 0.18, 
+                          right: w * 0.18, 
+                          height: h * 0.12,
                           child: GestureDetector(
                             onTap: () {
                               AudioManager.playSfx('button_click.wav');
@@ -71,7 +101,9 @@ class TesorosMisionScreen extends ConsumerWidget {
                                 MaterialPageRoute(builder: (_) => const TesorosExploracionScreen()),
                               );
                             },
-                            child: Container(color: Colors.transparent),
+                            child: Image.asset('assets/images/abotonenceuntratesoro.webp', fit: BoxFit.contain)
+                              .animate(onPlay: (c) => c.repeat(reverse: true))
+                              .scaleXY(begin: 1.0, end: 1.05, duration: 800.ms, curve: Curves.easeInOut),
                           ),
                         ),
                       ],
@@ -82,7 +114,7 @@ class TesorosMisionScreen extends ConsumerWidget {
             ),
           ),
           
-          // BARRA SUPERIOR AISLADA EN UN SAFEAREA REAL
+          // 5. BARRA SUPERIOR AISLADA (SafeArea)
           Positioned(
             top: 0, left: 0, right: 0,
             child: SafeArea(
@@ -96,16 +128,17 @@ class TesorosMisionScreen extends ConsumerWidget {
                         AudioManager.playSfx('button_back.wav');
                         Navigator.of(context).pop();
                       },
-                      child: Image.asset('assets/images/botonatras.webp', width: 55, height: 55),
+                      child: Image.asset('assets/images/botonatras.webp', width: 65, height: 65)
+                        .animate().scaleXY(begin: 0.8, end: 1.0, duration: 400.ms),
                     ),
                     Container(
-                      height: 44, width: 130,
+                      height: 48, width: 140,
                       decoration: const BoxDecoration(
                         image: DecorationImage(image: AssetImage('assets/images/coin_bg.webp'), fit: BoxFit.contain),
                       ),
                       alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 32),
-                      child: Text('$coins', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
+                      padding: const EdgeInsets.only(right: 35),
+                      child: Text('$coins', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
                     ),
                   ],
                 ),

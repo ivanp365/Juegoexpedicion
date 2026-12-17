@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/tesoro_model.dart';
 import '../../providers/game_provider.dart';
@@ -25,14 +25,14 @@ const Map<String, String> veredaPines = {
 
 const Map<String, Offset> coordenadasMapa = {
   'San Juan Bajo': Offset(0.20, 0.32),
-  'San Juan Alto': Offset(0.48, 0.35),
+  'San Juan Alto': Offset(0.44, 0.43),
   'La Joseña': Offset(0.80, 0.38),
   'Tosoabí': Offset(0.22, 0.50),
-  'Daza': Offset(0.50, 0.54),
-  'Chachatoy': Offset(0.85, 0.52),
-  'Pinasaco': Offset(0.20, 0.68),
-  'San Antonio de Aranda': Offset(0.50, 0.72),
-  'Tescual': Offset(0.82, 0.75),
+  'Daza': Offset(0.85, 0.52),
+  'Chachatoy': Offset(0.20, 0.68),
+  'Pinasaco': Offset(0.33, 0.78),
+  'San Antonio de Aranda': Offset(0.55, 0.69),
+  'Tescual': Offset(0.50, 0.83),
 };
 
 class FloatingTitleAnimation extends StatefulWidget {
@@ -98,7 +98,7 @@ class _TesorosMapaScreenState extends ConsumerState<TesorosMapaScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/mapa_morasurco_fondo.webp', fit: BoxFit.cover),
+          Image.asset('assets/images/mapa_morasurco_movil_hd.webp', fit: BoxFit.cover),
 
           LayoutBuilder(
             builder: (context, constraints) {
@@ -111,16 +111,6 @@ class _TesorosMapaScreenState extends ConsumerState<TesorosMapaScreen> {
             },
           ),
 
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 5,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: FloatingTitleAnimation(
-                child: Image.asset('assets/images/titulo_tesoros.webp', height: 100, fit: BoxFit.contain),
-              ),
-            ),
-          ),
 
           Positioned(
             top: MediaQuery.of(context).padding.top + 10,

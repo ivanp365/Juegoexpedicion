@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../widgets/tesoros_theme.dart';
 
 enum CategoriaEcosistemica { provision, regulacion, soporte, cultural }
@@ -82,24 +82,30 @@ const Map<int, String> monedaPorVereda = {
   22: 'Tescual', 23: 'Tescual', 24: 'Tescual',
 };
 
+// Recurso ecosistémico de cada moneda (1-24), según el reparto por vereda.
+// Cada vereda muestra exactamente estos recursos y sus monedas.
 const Map<int, String> monedaRecursoConfirmado = {
-  1: 'materias_primas',
-  2: 'control_erosion',
+  // San Juan Bajo
+  1: 'enfermedades_y_plagas', 2: 'regulacion_del_clima', 3: 'riesgos_naturales',
+  // San Juan Alto
+  4: 'polinizacion', 5: 'fertilidad_del_suelo', 6: 'recursos_medicinales',
+  // La Joseña
+  7: 'ecoturismo', 8: 'energias_renovables', 9: 'materias_primas',
+  // Tosoabí
+  10: 'captura_de_carbono', 11: 'recursos_ornamentales', 12: 'calidad_del_aire',
+  // Daza
+  13: 'salud_y_bienestar', 14: 'recreacion', 15: 'ciencia_y_educacion',
+  // Chachatoy
+  16: 'calidad_del_agua', 17: 'diversidad_genetica',
+  // Pinasaco
+  18: 'control_erosion', 19: 'valores_esteticos',
+  // San Antonio de Aranda
+  20: 'habitat', 21: 'alimentos',
+  // Tescual
+  22: 'espirituales_y_religiosos', 23: 'agua_dulce', 24: 'cultural_y_patrimonio',
 };
 
-const List<String> _recursosSinConfirmar = [
-  'recursos_medicinales', 'alimentos', 'materias_primas', 'energias_renovables', 'agua_dulce',
-  'calidad_del_aire', 'recursos_ornamentales', 'captura_de_carbono', 'regulacion_del_clima', 'calidad_del_agua',
-  'riesgos_naturales', 'control_erosion', 'fertilidad_del_suelo', 'enfermedades_y_plagas', 'polinizacion',
-  'habitat', 'diversidad_genetica',
-  'ecoturismo', 'recreacion', 'valores_esteticos', 'cultural_y_patrimonio',
-  'espirituales_y_religiosos', 'ciencia_y_educacion', 'salud_y_bienestar',
-];
-
-String _recursoDeMoneda(int numeroMoneda) {
-  return monedaRecursoConfirmado[numeroMoneda] ?? _recursosSinConfirmar[numeroMoneda - 1];
-}
-
+String _recursoDeMoneda(int numeroMoneda) => monedaRecursoConfirmado[numeroMoneda]!;
 List<TesoroMision> _generarMisiones(NivelJuego nivel) {
   final lista = <TesoroMision>[];
   final prefijo = nivel == NivelJuego.primaria ? 'p' : 's';

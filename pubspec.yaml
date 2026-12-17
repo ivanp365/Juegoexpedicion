@@ -1,7 +1,7 @@
 name: personaje_app
 description: Pantallas de Splash y Selección de Personaje
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -18,12 +18,13 @@ dependencies:
   cloud_firestore: ^5.4.4
   firebase_auth: ^5.3.1
   device_info_plus: ^11.1.0
-  uuid: ^4.5.1
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -37,3 +38,8 @@ flutter:
     - assets/images/tesoros/
     - assets/images/instrucciones/
     - assets/audio/
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/letreroexpedicionambiental.webp"
+  min_sdk_android: 21

@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/avatar_model.dart';
 import '../providers/game_provider.dart';
 
+// --- NUEVOS IMPORTS FIREBASE ---
+import '../services/device_id_service.dart';
+import '../services/firebase_service.dart';
+import '../models/jugador.dart';
+
 // ============================================================
 // PALETA PREMIUM
 // ============================================================
@@ -71,7 +76,11 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
 
   void _guardarNombre() {
     final n = _nameController.text.trim();
-    ref.read(playerNameProvider.notifier).state = n.isEmpty ? 'Jugador' : n;
+    if (n.isEmpty) {
+      _snack('Escribe tu nombre antes de guardar', _C.red);
+      return;
+    }
+    ref.read(playerNameProvider.notifier).state = n;
     setState(() => _editando = false);
     _snack('Nombre guardado', _C.leaf);
   }
@@ -92,9 +101,37 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
     _snack('¡${a.name} desbloqueado!', _C.leaf);
   }
 
-  void _jugar() {
+  // --- MÉTODO MODIFICADO CON FIREBASE ---
+  void _jugar() async {
     if (_avatarPendiente == null) return;
+
+    // 1. Guardar avatar localmente
     ref.read(selectedAvatarProvider.notifier).state = _avatarPendiente!;
+
+    // 2. El nombre es obligatorio: antes, si estaba vacío, se guardaba en
+    // silencio como "Jugador" sin avisar. Ahora se bloquea y se avisa.
+    final nombreFinal = _nameController.text.trim();
+    if (nombreFinal.isEmpty) {
+      _snack('Escribe tu nombre antes de continuar', _C.red);
+      return;
+    }
+    ref.read(playerNameProvider.notifier).state = nombreFinal;
+
+    // 3. Obtener o generar el ID único del dispositivo
+    final deviceId = await DeviceIdService.getId();
+
+    // 4. Crear el objeto Jugador
+    final jugador = Jugador(
+      id: deviceId,
+      nombre: nombreFinal,
+      fechaRegistro: DateTime.now(),
+    );
+
+    // 5. Registrar en Firestore (esto ocurre en segundo plano)
+    await FirebaseService.registrarJugador(jugador);
+
+    // 6. Verificar que el widget siga montado antes de navegar y hacer Pop
+    if (!mounted) return;
     Navigator.of(context).pop();
   }
 
@@ -117,7 +154,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
     final ninas = catalogoAvatares.where((a) => a.genero == 'niña').toList();
 
     final pend = _avatarPendiente;
-    final avatarPend = pend == null ? null : catalogoAvatares.firstWhere((a) => a.id == pend);
+    final avatarPend =
+        pend == null ? null : catalogoAvatares.firstWhere((a) => a.id == pend);
     final estaDesbloqueado = pend != null && unlocked.contains(pend);
 
     return Scaffold(
@@ -128,7 +166,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
           Image.asset(
             'assets/images/Fondohome.webp',
             fit: BoxFit.cover,
-            errorBuilder: (c, e, s) => Container(color: const Color(0xFF3A5A2A)),
+            errorBuilder: (c, e, s) =>
+                Container(color: const Color(0xFF3A5A2A)),
           ),
 
           // Capa de luz volumétrica (rayos suaves desde arriba)
@@ -168,12 +207,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
-                        _buildBanner('NIÑOS'),
+                        _buildBanner('PERSONAJES'),
                         const SizedBox(height: 14),
                         _buildGrid(ninos, unlocked, pend),
                         const SizedBox(height: 26),
-                        _buildBanner('NIÑAS'),
-                        const SizedBox(height: 14),
                         _buildGrid(ninas, unlocked, pend),
                         const SizedBox(height: 150),
                       ],
@@ -188,7 +225,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
             bottom: 22,
             left: 0,
             right: 0,
-            child: Center(child: _buildAccion(avatarPend, estaDesbloqueado, coins)),
+            child: Center(
+                child: _buildAccion(avatarPend, estaDesbloqueado, coins)),
           ),
         ],
       ),
@@ -232,9 +270,14 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: _C.woodShadow, width: 2.5),
         boxShadow: [
-          const BoxShadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 4)),
-          BoxShadow(color: _C.goldBright.withValues(alpha: 0.25), blurRadius: 8, spreadRadius: 1),
-          const BoxShadow(color: Colors.white30, blurRadius: 1, offset: Offset(0, -1)),
+          const BoxShadow(
+              color: Colors.black54, blurRadius: 8, offset: Offset(0, 4)),
+          BoxShadow(
+              color: _C.goldBright.withValues(alpha: 0.25),
+              blurRadius: 8,
+              spreadRadius: 1),
+          const BoxShadow(
+              color: Colors.white30, blurRadius: 1, offset: Offset(0, -1)),
         ],
       ),
       child: Row(
@@ -257,10 +300,12 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                   blurRadius: 8,
                   spreadRadius: 1,
                 ),
-                const BoxShadow(color: Colors.black45, blurRadius: 3, offset: Offset(0, 2)),
+                const BoxShadow(
+                    color: Colors.black45, blurRadius: 3, offset: Offset(0, 2)),
               ],
             ),
-            child: const Icon(Icons.eco_rounded, color: _C.woodShadow, size: 18),
+            child:
+                const Icon(Icons.eco_rounded, color: _C.woodShadow, size: 18),
           ),
           const SizedBox(width: 10),
           Text(
@@ -271,7 +316,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
               fontSize: 17,
               letterSpacing: 0.5,
               shadows: [
-                Shadow(color: Colors.black, offset: Offset(1.5, 1.5), blurRadius: 2),
+                Shadow(
+                    color: Colors.black,
+                    offset: Offset(1.5, 1.5),
+                    blurRadius: 2),
               ],
             ),
           ),
@@ -298,9 +346,14 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: _C.woodShadow, width: 3),
           boxShadow: [
-            const BoxShadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 5)),
-            BoxShadow(color: _C.goldBright.withValues(alpha: 0.2), blurRadius: 6, spreadRadius: 1),
-            const BoxShadow(color: Colors.white30, blurRadius: 1, offset: Offset(0, -1)),
+            const BoxShadow(
+                color: Colors.black54, blurRadius: 10, offset: Offset(0, 5)),
+            BoxShadow(
+                color: _C.goldBright.withValues(alpha: 0.2),
+                blurRadius: 6,
+                spreadRadius: 1),
+            const BoxShadow(
+                color: Colors.white30, blurRadius: 1, offset: Offset(0, -1)),
           ],
         ),
         child: Row(
@@ -314,10 +367,14 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                 ),
                 border: Border.all(color: _C.woodShadow, width: 2),
                 boxShadow: const [
-                  BoxShadow(color: Colors.black38, blurRadius: 3, offset: Offset(0, 1)),
+                  BoxShadow(
+                      color: Colors.black38,
+                      blurRadius: 3,
+                      offset: Offset(0, 1)),
                 ],
               ),
-              child: const Icon(Icons.person_rounded, color: _C.woodDark, size: 20),
+              child: const Icon(Icons.person_rounded,
+                  color: _C.woodDark, size: 20),
             ),
             const SizedBox(width: 10),
             const Text(
@@ -328,7 +385,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                 fontSize: 12,
                 letterSpacing: 0.8,
                 shadows: [
-                  Shadow(color: Colors.black, offset: Offset(1, 1), blurRadius: 1),
+                  Shadow(
+                      color: Colors.black, offset: Offset(1, 1), blurRadius: 1),
                 ],
               ),
             ),
@@ -354,19 +412,28 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                       ),
                     )
                   : Text(
-                      _nameController.text.isEmpty ? 'Escribe tu nombre' : _nameController.text,
+                      _nameController.text.isEmpty
+                          ? 'Escribe tu nombre'
+                          : _nameController.text,
                       style: TextStyle(
-                        color: _nameController.text.isEmpty ? Colors.white70 : Colors.white,
+                        color: _nameController.text.isEmpty
+                            ? Colors.white70
+                            : Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                         shadows: const [
-                          Shadow(color: Colors.black54, offset: Offset(1, 1), blurRadius: 1),
+                          Shadow(
+                              color: Colors.black54,
+                              offset: Offset(1, 1),
+                              blurRadius: 1),
                         ],
                       ),
                     ),
             ),
             IconButton(
-              onPressed: _editando ? _guardarNombre : () => setState(() => _editando = true),
+              onPressed: _editando
+                  ? _guardarNombre
+                  : () => setState(() => _editando = true),
               icon: Icon(
                 _editando ? Icons.check_rounded : Icons.edit_rounded,
                 color: _C.cream,
@@ -393,8 +460,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
           // Hojas a los lados
           Positioned(left: -14, top: 2, child: _Hoja(size: 34, rot: -0.5)),
           Positioned(left: 6, top: 14, child: _Hoja(size: 22, rot: -0.2)),
-          Positioned(right: -14, top: 2, child: _Hoja(size: 34, rot: 0.5, flip: true)),
-          Positioned(right: 6, top: 14, child: _Hoja(size: 22, rot: 0.2, flip: true)),
+          Positioned(
+              right: -14, top: 2, child: _Hoja(size: 34, rot: 0.5, flip: true)),
+          Positioned(
+              right: 6, top: 14, child: _Hoja(size: 22, rot: 0.2, flip: true)),
 
           // Placa central
           Container(
@@ -409,15 +478,25 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: _C.woodShadow, width: 3),
               boxShadow: [
-                const BoxShadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 5)),
-                BoxShadow(color: _C.goldBright.withValues(alpha: 0.3), blurRadius: 8, spreadRadius: 1),
-                const BoxShadow(color: Colors.white30, blurRadius: 1, offset: Offset(0, -1)),
+                const BoxShadow(
+                    color: Colors.black54,
+                    blurRadius: 10,
+                    offset: Offset(0, 5)),
+                BoxShadow(
+                    color: _C.goldBright.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    spreadRadius: 1),
+                const BoxShadow(
+                    color: Colors.white30,
+                    blurRadius: 1,
+                    offset: Offset(0, -1)),
               ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.auto_awesome_rounded, color: _C.goldBright, size: 16),
+                const Icon(Icons.auto_awesome_rounded,
+                    color: _C.goldBright, size: 16),
                 const SizedBox(width: 10),
                 Text(
                   titulo,
@@ -427,13 +506,20 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                     fontWeight: FontWeight.w900,
                     letterSpacing: 4,
                     shadows: [
-                      Shadow(color: Colors.black87, offset: Offset(1.5, 1.5), blurRadius: 2),
-                      Shadow(color: Color(0xFFFFE5B4), offset: Offset(-0.5, -0.5), blurRadius: 1),
+                      Shadow(
+                          color: Colors.black87,
+                          offset: Offset(1.5, 1.5),
+                          blurRadius: 2),
+                      Shadow(
+                          color: Color(0xFFFFE5B4),
+                          offset: Offset(-0.5, -0.5),
+                          blurRadius: 1),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Icon(Icons.auto_awesome_rounded, color: _C.goldBright, size: 16),
+                const Icon(Icons.auto_awesome_rounded,
+                    color: _C.goldBright, size: 16),
               ],
             ),
           ),
@@ -445,7 +531,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
   // ------------------------------------------------------------
   // GRID con animación de entrada
   // ------------------------------------------------------------
-  Widget _buildGrid(List<AvatarModel> avatares, List<String> unlocked, String? pend) {
+  Widget _buildGrid(
+      List<AvatarModel> avatares, List<String> unlocked, String? pend) {
     return GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
@@ -459,7 +546,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
         return AnimatedBuilder(
           animation: _entranceCtrl,
           builder: (context, child) {
-            final t = ((_entranceCtrl.value - delay) / (1 - delay)).clamp(0.0, 1.0);
+            final t =
+                ((_entranceCtrl.value - delay) / (1 - delay)).clamp(0.0, 1.0);
             final curve = Curves.easeOutBack.transform(t);
             return Opacity(
               opacity: t.clamp(0.0, 1.0),
@@ -502,7 +590,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
               width: 3,
             ),
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 10, offset: Offset(0, 5)),
+              BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 10,
+                  offset: Offset(0, 5)),
               // Brillo dorado si está seleccionado
               if (seleccionado)
                 BoxShadow(
@@ -535,7 +626,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                           fit: BoxFit.cover,
                           errorBuilder: (c, e, s) => Container(
                             color: _C.cream,
-                            child: const Icon(Icons.person, size: 40, color: _C.woodDark),
+                            child: const Icon(Icons.person,
+                                size: 40, color: _C.woodDark),
                           ),
                         ),
 
@@ -575,8 +667,6 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                             child: _CandadoPremium(),
                           ),
 
-
-
                         // Check si seleccionado
                         if (seleccionado)
                           Positioned(
@@ -589,7 +679,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                                   colors: [_C.goldBright, _C.gold],
                                 ),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: _C.woodDeep, width: 2),
+                                border:
+                                    Border.all(color: _C.woodDeep, width: 2),
                                 boxShadow: [
                                   BoxShadow(
                                     color: _C.goldBright.withValues(alpha: 0.7),
@@ -598,7 +689,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                                   ),
                                 ],
                               ),
-                              child: const Icon(Icons.check_rounded, color: _C.woodDeep, size: 13),
+                              child: const Icon(Icons.check_rounded,
+                                  color: _C.woodDeep, size: 13),
                             ),
                           ),
                       ],
@@ -645,10 +737,12 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (!desbloqueado) ...[
-                          const Icon(Icons.eco_rounded, color: Colors.white, size: 11),
+                          const Icon(Icons.eco_rounded,
+                              color: Colors.white, size: 11),
                           const SizedBox(width: 3),
                         ] else ...[
-                          const Icon(Icons.check_circle_rounded, color: Colors.white, size: 11),
+                          const Icon(Icons.check_circle_rounded,
+                              color: Colors.white, size: 11),
                           const SizedBox(width: 3),
                         ],
                         Text(
@@ -660,7 +754,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                             fontSize: 11,
                             letterSpacing: 0.4,
                             shadows: [
-                              Shadow(color: Colors.black54, offset: Offset(1, 1), blurRadius: 1),
+                              Shadow(
+                                  color: Colors.black54,
+                                  offset: Offset(1, 1),
+                                  blurRadius: 1),
                             ],
                           ),
                         ),
@@ -706,7 +803,8 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: Colors.white, width: 2),
               boxShadow: const [
-                BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 3)),
+                BoxShadow(
+                    color: Colors.black54, blurRadius: 6, offset: Offset(0, 3)),
               ],
             ),
             child: Text(
@@ -716,7 +814,10 @@ class _EscogeAvatarScreenState extends ConsumerState<EscogeAvatarScreen>
                 fontWeight: FontWeight.w900,
                 fontSize: 13,
                 shadows: [
-                  Shadow(color: Colors.black54, offset: Offset(1, 1), blurRadius: 1),
+                  Shadow(
+                      color: Colors.black54,
+                      offset: Offset(1, 1),
+                      blurRadius: 1),
                 ],
               ),
             ),
@@ -848,7 +949,8 @@ class _Hoja extends StatelessWidget {
               bottomLeft: Radius.circular(size * 0.15),
             ),
             boxShadow: const [
-              BoxShadow(color: Colors.black54, blurRadius: 3, offset: Offset(1, 2)),
+              BoxShadow(
+                  color: Colors.black54, blurRadius: 3, offset: Offset(1, 2)),
             ],
           ),
           // Vena central
@@ -896,8 +998,12 @@ class _CandadoPremium extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
-          const BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
-          BoxShadow(color: _C.red.withValues(alpha: 0.5), blurRadius: 8, spreadRadius: 1),
+          const BoxShadow(
+              color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
+          BoxShadow(
+              color: _C.red.withValues(alpha: 0.5),
+              blurRadius: 8,
+              spreadRadius: 1),
         ],
       ),
       child: const Icon(Icons.lock_rounded, color: Colors.white, size: 13),
@@ -956,7 +1062,8 @@ class _FramePainter extends CustomPainter {
 
     // Esquina inferior derecha
     canvas.drawArc(
-      Rect.fromCircle(center: Offset(size.width - 24, size.height - 24), radius: 16),
+      Rect.fromCircle(
+          center: Offset(size.width - 24, size.height - 24), radius: 16),
       0,
       math.pi / 2,
       false,

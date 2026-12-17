@@ -4,6 +4,7 @@
   final String texto;
   final List<String> opciones;
   final int indiceCorrecto;
+  final String retroalimentacion;
 
   const PreguntaLombri({
     required this.categoria,
@@ -11,5 +12,6 @@
     required this.texto,
     required this.opciones,
     required this.indiceCorrecto,
+    required this.retroalimentacion,
   });
 }

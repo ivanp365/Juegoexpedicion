@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/game_provider.dart';
 import '../providers/audio_manager.dart';
+import '../providers/logros_provider.dart';
 import '../widgets/bgm_scope.dart';
 import '../widgets/bottom_menu_bar.dart';
 import 'clasificacion_screen.dart';
@@ -17,6 +18,49 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  // --- NUEVO: infografías (máx. 4 premios de 100 hojas doradas) ---
+  bool _viendoInfografia = false;
+
+  Future<void> _verInfografia() async {
+    if (_viendoInfografia) return; // evita abrir dos a la vez
+    _viendoInfografia = true;
+
+    final vistas = ref.read(infografiasVistasProvider);
+    final total = _infografiasLombricarrera.length;
+    final indice = vistas % total; // después de las 4, vuelve a empezar
+    final premia = vistas < total; // solo los primeros 4 clics dan monedas
+
+    if (premia) {
+      ref.read(coinsProvider.notifier).state += 100;
+      ref
+          .read(logrosProvider.notifier)
+          .actualizarMonedasActuales(ref.read(coinsProvider));
+    }
+    ref.read(infografiasVistasProvider.notifier).state = vistas + 1;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black87,
+      builder: (dialogContext) => PopScope(
+        canPop: false, // el botón atrás no cierra la infografía
+        child: _VisorInfografia(
+          ruta: _infografiasLombricarrera[indice],
+          numero: indice + 1,
+          total: total,
+          premio: premia ? 100 : 0,
+          segundos: 15,
+          onTerminar: () {
+            if (Navigator.of(dialogContext).canPop()) {
+              Navigator.of(dialogContext).pop();
+            }
+          },
+        ),
+      ),
+    );
+    _viendoInfografia = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return BgmScope(mode: BgmMode.home, child: Scaffold(
@@ -53,7 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         _GameCard(
-                          image: 'assets/images/cardclasificacion.webp',
+                          image: 'assets/images/cardclasificaton.webp',
                           delay: 0,
                           onTap: () {
                             AudioManager.playSfx('button_click.wav');
@@ -89,6 +133,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   const Spacer(flex: 1),
+                  _BotonInfografias(onTap: _verInfografia),
+                  const SizedBox(height: 6),
                   const BottomMenuBar(juegoActual: ContextoJuego.home),
                   const SizedBox(height: 5),
                 ],
@@ -171,6 +217,153 @@ class _GameCardState extends State<_GameCard> {
                     curve: Curves.easeOutBack),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// --- NUEVO: infografías de LombriCarrera (se muestran en este orden) ---
+const List<String> _infografiasLombricarrera = [
+  'assets/images/infografia_1.webp',
+  'assets/images/infografia_2.webp',
+  'assets/images/infografia_3.webp',
+  'assets/images/infografia_4.webp',
+];
+
+class _VisorInfografia extends StatelessWidget {
+  final String ruta;
+  final int numero;
+  final int total;
+  final int premio;
+  final int segundos;
+  final VoidCallback onTerminar;
+
+  const _VisorInfografia({
+    required this.ruta,
+    required this.numero,
+    required this.total,
+    required this.premio,
+    required this.segundos,
+    required this.onTerminar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Infografía $numero de $total',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900)),
+              if (premio > 0)
+                Text('+$premio hojas doradas',
+                    style: const TextStyle(
+                        color: Color(0xFFFFE08A),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                ruta,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                    Icons.image_not_supported,
+                    size: 60,
+                    color: Colors.white),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Cuenta regresiva sin auto-cierre
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 1.0, end: 0.0),
+            duration: Duration(seconds: segundos),
+            builder: (context, valor, _) {
+              if (valor > 0.0) {
+                return Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: valor,
+                        minHeight: 8,
+                        backgroundColor: Colors.white24,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF6FCB4B)),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('${(valor * segundos).ceil()} s',
+                        style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                );
+              } else {
+                // Cuando el contador llega a 0, aparece el botón "Continuar"
+                return ElevatedButton(
+                  onPressed: onTerminar,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6FCB4B),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Continuar',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+class _BotonInfografias extends StatefulWidget {
+  final VoidCallback onTap;
+  const _BotonInfografias({required this.onTap});
+
+  @override
+  State<_BotonInfografias> createState() => _BotonInfografiasState();
+}
+
+class _BotonInfografiasState extends State<_BotonInfografias> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: widget.onTap, // sin sonido a propósito
+      child: AnimatedScale(
+        scale: _isPressed ? 0.92 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        child: Image.asset('assets/images/verinfografias.webp',
+            height: 75, fit: BoxFit.contain),
       ),
     );
   }
